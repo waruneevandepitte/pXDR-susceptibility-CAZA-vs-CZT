@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>รายงานเชื้อดื้อยา — สสดมร. 2569</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+Thai:wght@700;800;900&display=swap');
+
+:root {
+  --bg:#07080d; --bg2:#0d1018; --surface:#111420; --surface2:#181c2b;
+  --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.13);
+  --gold:#e8b84b; --gold2:#f5d78e;
+  --cr:#f43f5e; --mdr:#b57bee; --caza:#4fa8ff; --czt:#ff8533;
+  --safe:#2ec48a; --warn:#f5c842; --neutral:#475569;
+  --text:#dde3ef; --muted:#5e6f8a; --dim:#2d3a4e;
+  --serif:'Noto Serif Thai',serif; --sans:'Sarabun',sans-serif; --mono:'JetBrains Mono',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:13px;line-height:1.6;
+  padding:28px 32px;min-width:1100px;
+  background-image:radial-gradient(ellipse 70% 40% at 0% 0%,rgba(232,184,75,.05) 0%,transparent 55%),
+  radial-gradient(ellipse 50% 50% at 100% 90%,rgba(244,63,94,.04) 0%,transparent 55%);}
+
+/* HEADER */
+.header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid var(--border2);}
+.header-eyebrow{font-family:var(--mono);font-size:9px;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold);margin-bottom:6px;opacity:.8;}
+.header-title{font-family:var(--serif);font-size:26px;font-weight:900;color:#fff;letter-spacing:-.3px;line-height:1.2;}
+.header-sub{font-size:12px;color:var(--muted);margin-top:5px;}
+.header-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;}
+.chip{display:inline-flex;align-items:center;padding:4px 11px;border-radius:3px;font-family:var(--mono);font-size:9px;font-weight:500;letter-spacing:1px;text-transform:uppercase;}
+.chip-gold{background:rgba(232,184,75,.15);color:var(--gold2);border:1px solid rgba(232,184,75,.3);}
+.chip-red{background:rgba(244,63,94,.15);color:#fb7185;border:1px solid rgba(244,63,94,.3);}
+.chip-gray{background:rgba(71,85,105,.2);color:#94a3b8;border:1px solid rgba(71,85,105,.35);}
+
+/* KPI - % as hero */
+.kpi-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px;}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:7px;padding:16px;position:relative;overflow:hidden;}
+.kpi::after{content:'';position:absolute;inset:0 0 auto;height:2px;border-radius:7px 7px 0 0;}
+.kpi.k-gold::after{background:var(--gold);} .kpi.k-red::after{background:var(--cr);}
+.kpi.k-purple::after{background:var(--mdr);} .kpi.k-blue::after{background:var(--caza);}
+.kpi.k-green::after{background:var(--safe);}
+.kpi-label{font-size:10px;font-weight:600;color:var(--muted);margin-bottom:6px;line-height:1.4;}
+
+/* HERO = % */
+.kpi-pct-hero{font-family:var(--serif);font-size:46px;font-weight:900;line-height:1;color:#fff;display:flex;align-items:flex-start;gap:2px;}
+.kpi-pct-hero .unit{font-size:22px;margin-top:6px;opacity:.7;}
+.kpi-abs{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:5px;}
+.kpi-abs span{color:var(--warn);}
+.kpi-note{font-size:10px;color:var(--dim);margin-top:2px;line-height:1.4;}
+
+/* GRID */
+.row-3{display:grid;grid-template-columns:1.1fr 1fr .9fr;gap:13px;margin-bottom:13px;}
+.row-2{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:13px;}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:18px 20px;}
+.card-title{font-size:10px;font-weight:700;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.8px;}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.d-gold{background:var(--gold);} .d-red{background:var(--cr);} .d-blue{background:var(--caza);}
+.d-orange{background:var(--czt);} .d-green{background:var(--safe);} .d-purple{background:var(--mdr);}
+.chart-h180{position:relative;height:180px;} .chart-h240{position:relative;height:240px;} .chart-h260{position:relative;height:260px;}
+
+/* MATRIX */
+.matrix-grid{display:grid;grid-template-columns:72px repeat(3,1fr);gap:5px;}
+.mh{font-family:var(--mono);font-size:9px;text-align:center;padding:6px 4px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+.ml{font-family:var(--mono);font-size:9px;color:var(--muted);display:flex;align-items:center;text-transform:uppercase;letter-spacing:.5px;}
+.mc{border-radius:5px;padding:10px 6px;text-align:center;}
+.mc-pct{font-family:var(--serif);font-size:13px;font-weight:900;opacity:.65;line-height:1;}
+.mc-num{font-family:var(--serif);font-size:26px;font-weight:900;line-height:1;}
+.mc-sub{font-size:9px;margin-top:3px;opacity:.75;line-height:1.3;}
+.mc-danger{background:rgba(244,63,94,.2);border:1px solid rgba(244,63,94,.35);}
+.mc-danger .mc-num{color:#fb7185;}
+.mc-caza{background:rgba(79,168,255,.18);border:1px solid rgba(79,168,255,.3);}
+.mc-caza .mc-num{color:var(--caza);}
+.mc-safe{background:rgba(46,196,138,.12);border:1px solid rgba(46,196,138,.25);}
+.mc-safe .mc-num{color:var(--safe);}
+.mc-warn{background:rgba(245,200,66,.1);border:1px solid rgba(245,200,66,.2);}
+.mc-warn .mc-num{color:var(--warn);}
+.mc-zero{background:rgba(71,85,105,.12);border:1px solid rgba(71,85,105,.2);}
+.mc-zero .mc-num{color:var(--dim);}
+.matrix-legend{margin-top:12px;display:flex;flex-direction:column;gap:5px;}
+.ml-item{display:flex;align-items:flex-start;gap:8px;font-size:10px;color:var(--muted);line-height:1.5;}
+.ml-sw{width:8px;height:8px;border-radius:2px;flex-shrink:0;margin-top:2px;}
+
+/* WARD TABLE — % as primary */
+.ward-table{width:100%;border-collapse:separate;border-spacing:0 4px;}
+.ward-table th{font-size:9px;font-weight:700;color:var(--muted);padding:4px 10px;text-align:left;white-space:nowrap;text-transform:uppercase;letter-spacing:.8px;}
+.ward-table th:not(:first-child){text-align:center;}
+.ward-table td{background:var(--surface2);padding:8px 10px;vertical-align:middle;}
+.ward-table tr td:first-child{border-radius:5px 0 0 5px;}
+.ward-table tr td:last-child{border-radius:0 5px 5px 0;text-align:center;}
+.ward-table td:not(:first-child){text-align:center;}
+.wn{font-weight:700;color:#fff;font-size:12px;}
+.wn-sub{font-family:var(--mono);font-size:8px;color:var(--dim);margin-top:1px;}
+.wbar{display:flex;height:5px;border-radius:3px;overflow:hidden;gap:2px;margin-top:4px;}
+.wb-cr{background:var(--cr);border-radius:3px;} .wb-mdr{background:var(--mdr);border-radius:3px;} .wb-s{background:var(--safe);border-radius:3px;}
+
+/* pct cell in ward table */
+.pct-cell{font-family:var(--serif);font-size:18px;font-weight:900;line-height:1;}
+.pct-cell .abs{display:block;font-family:var(--mono);font-size:8.5px;color:var(--dim);font-weight:400;margin-top:1px;}
+.pct-red{color:#fb7185;} .pct-purple{color:#d8b4fe;} .pct-blue{color:var(--caza);} .pct-gray{color:var(--muted);}
+
+.tag{display:inline-block;padding:2px 8px;border-radius:3px;font-size:9px;font-weight:700;letter-spacing:.5px;}
+.t-critical{background:rgba(244,63,94,.2);color:#fb7185;border:1px solid rgba(244,63,94,.3);}
+.t-high{background:rgba(245,200,66,.15);color:var(--warn);border:1px solid rgba(245,200,66,.25);}
+.t-mod{background:rgba(79,168,255,.12);color:var(--caza);border:1px solid rgba(79,168,255,.2);}
+.t-low{background:rgba(46,196,138,.1);color:var(--safe);border:1px solid rgba(46,196,138,.2);}
+
+/* EXEC */
+.exec{background:var(--bg2);border:1px solid rgba(232,184,75,.2);border-radius:10px;padding:26px 30px;position:relative;overflow:hidden;margin-bottom:14px;}
+.exec::before{content:'สรุปผู้บริหาร';position:absolute;top:24px;right:24px;font-size:9px;letter-spacing:3px;color:rgba(232,184,75,.2);font-weight:700;}
+.exec-title{font-family:var(--serif);font-size:18px;font-weight:900;color:#fff;margin-bottom:22px;padding-bottom:14px;border-bottom:1px solid var(--border);}
+.exec-points{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;}
+.ep{border-left:2px solid var(--border2);padding-left:18px;}
+.ep-n{font-family:var(--serif);font-size:40px;font-weight:900;color:rgba(232,184,75,.2);line-height:1;margin-bottom:8px;}
+.ep-badge{margin-bottom:8px;}
+.ep-hl{font-size:13px;font-weight:700;color:#fff;margin-bottom:9px;line-height:1.5;}
+.ep-body{font-size:11.5px;color:#8899b0;line-height:1.85;}
+.ep-body strong{color:var(--warn);font-weight:700;} .ep-body em{color:var(--safe);font-style:normal;font-weight:600;} .ep-body b{color:var(--caza);font-weight:700;}
+
+/* FOOTER */
+.footer{padding-top:14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:20px;}
+.footer-note{font-family:var(--mono);font-size:8.5px;color:var(--dim);letter-spacing:.3px;line-height:1.8;}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div>
+    <div class="header-eyebrow">ข้อมูลความไวของเชื้อต่อยาปฏิชีวนะ &nbsp;·&nbsp; ห้องปฏิบัติการจุลชีววิทยา สสดมร.</div>
+    <div class="header-title">รายงานเชื้อดื้อยา — เปรียบเทียบ CAZA vs CZT</div>
+    <div class="header-sub">Ceftazidime-avibactam เทียบกับ Ceftolozane-tazobactam &nbsp;|&nbsp; MDR และ Carbapenem Resistance Analysis</div>
+  </div>
+  <div class="header-meta">
+    <span class="chip chip-gold">n = 45 ราย</span>
+    <span class="chip chip-red">ม.ค. – ก.พ. 2569</span>
+    <span class="chip chip-gray">Cross-sectional</span>
+  </div>
+</div>
+
+<!-- KPI BAR — % hero -->
+<div class="kpi-bar">
+  <div class="kpi k-gold">
+    <div class="kpi-label">Isolate ทั้งหมด</div>
+    <div class="kpi-pct-hero">45<span class="unit">&nbsp;ราย</span></div>
+    <div class="kpi-note">มีผล CAZA และ CZT ครบทุกราย</div>
+  </div>
+  <div class="kpi k-red">
+    <div class="kpi-label">ดื้อ Carbapenem (CR)</div>
+    <div class="kpi-pct-hero">48.9<span class="unit">%</span></div>
+    <div class="kpi-abs"><span>22</span> / 45 ราย &nbsp;|&nbsp; RESIST label สอดคล้อง 100%</div>
+  </div>
+  <div class="kpi k-purple">
+    <div class="kpi-label">MDR (ไม่ดื้อ Carbapenem)</div>
+    <div class="kpi-pct-hero">33.3<span class="unit">%</span></div>
+    <div class="kpi-abs"><span>15</span> / 45 ราย &nbsp;|&nbsp; Carbapenem ยังใช้ได้ทุกราย</div>
+  </div>
+  <div class="kpi k-blue">
+    <div class="kpi-label">อัตราดื้อต่อ CAZA</div>
+    <div class="kpi-pct-hero">33.3<span class="unit">%</span></div>
+    <div class="kpi-abs"><span>15</span> / 45 ราย &nbsp;|&nbsp; ทั้งหมดเป็น CR isolates</div>
+  </div>
+  <div class="kpi k-green">
+    <div class="kpi-label">อัตราดื้อต่อ CZT</div>
+    <div class="kpi-pct-hero">53.3<span class="unit">%</span></div>
+    <div class="kpi-abs"><span>24</span> / 45 ราย &nbsp;|&nbsp; สูงกว่า CAZA <span>+20%</span></div>
+  </div>
+</div>
+
+<!-- ROW 1 -->
+<div class="row-3">
+  <div class="card">
+    <div class="card-title"><span class="dot d-purple"></span>การกระจายตัวของเชื้อจำแนกตามประเภทความดื้อยา</div>
+    <div class="chart-h180"><canvas id="orgChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span class="dot d-blue"></span>%ไวต่อยา (Susceptible) — CAZA vs CZT รายเชื้อ</div>
+    <div class="chart-h180"><canvas id="suscChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span class="dot d-green"></span>ตาราง Concordance CAZA / CZT (n=45)</div>
+    <div class="matrix-grid">
+      <div></div>
+      <div class="mh">CZT-R</div><div class="mh">CZT-I</div><div class="mh">CZT-S</div>
+      <div class="ml">CAZA-R</div>
+      <div class="mc mc-danger">
+        <div class="mc-pct">33%</div>
+        <div class="mc-num">15</div>
+        <div class="mc-sub">ดื้อทั้งคู่</div>
+      </div>
+      <div class="mc mc-zero"><div class="mc-num">0</div><div class="mc-sub">—</div></div>
+      <div class="mc mc-zero"><div class="mc-num">0</div><div class="mc-sub">—</div></div>
+      <div class="ml">CAZA-S</div>
+      <div class="mc mc-caza">
+        <div class="mc-pct">20%</div>
+        <div class="mc-num">9</div>
+        <div class="mc-sub">CAZA ชนะ</div>
+      </div>
+      <div class="mc mc-warn">
+        <div class="mc-pct">13%</div>
+        <div class="mc-num">6</div>
+        <div class="mc-sub">เลือก CAZA</div>
+      </div>
+      <div class="mc mc-safe">
+        <div class="mc-pct">33%</div>
+        <div class="mc-num">15</div>
+        <div class="mc-sub">ใช้ได้ทั้งคู่</div>
+      </div>
+    </div>
+    <div class="matrix-legend">
+      <div class="ml-item"><div class="ml-sw" style="background:rgba(244,63,94,.5)"></div>ดื้อทั้ง 2 ยา 33% (15 ราย): CRPA PXDR — ต้องพิจารณา Colistin</div>
+      <div class="ml-item"><div class="ml-sw" style="background:rgba(79,168,255,.5)"></div>CAZA ได้เปรียบ 20% (9 ราย): Enterobacterales/CRE — CZT ใช้ไม่ได้</div>
+      <div class="ml-item"><div class="ml-sw" style="background:rgba(245,200,66,.4)"></div>ควรเลือก CAZA 13% (6 ราย): CZT-I — CAZA น่าเชื่อถือกว่า</div>
+      <div class="ml-item"><div class="ml-sw" style="background:rgba(46,196,138,.4)"></div>ใช้ได้ทั้งคู่ 33% (15 ราย): เลือกตามบริบทคลินิกและต้นทุน</div>
+      <div class="ml-item" style="color:#f43f5e;font-weight:700;"><div class="ml-sw" style="background:#f43f5e;opacity:.5"></div>CZT-S / CAZA-R: 0% — CZT ไม่มีข้อได้เปรียบเหนือ CAZA แม้แต่กรณีเดียว</div>
+    </div>
+  </div>
+</div>
+
+<!-- ROW 2 -->
+<div class="row-2">
+  <!-- Ward Table — % primary -->
+  <div class="card">
+    <div class="card-title"><span class="dot d-red"></span>%ดื้อยาจำแนกตามหอผู้ป่วย (n=แสดงเป็น % / จำนวนจริงใต้ตัวเลข)</div>
+    <table class="ward-table">
+      <thead>
+        <tr>
+          <th>หอผู้ป่วย</th>
+          <th>n</th>
+          <th>%CR</th>
+          <th>%MDR</th>
+          <th>%CAZA-R</th>
+          <th>%CZT-R</th>
+          <th>ความเสี่ยง</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><div class="wn">PCICU</div><div class="wbar"><div class="wb-cr" style="width:75%"></div><div class="wb-mdr" style="width:8%"></div><div class="wb-s" style="width:17%"></div></div></td>
+          <td class="pct-gray"><span class="pct-cell pct-gray">12</span></td>
+          <td><span class="pct-cell pct-red">75%<span class="abs">9 ราย</span></span></td>
+          <td><span class="pct-cell pct-gray">8%<span class="abs">1 ราย</span></span></td>
+          <td><span class="pct-cell pct-red">75%<span class="abs">9 ราย</span></span></td>
+          <td><span class="pct-cell pct-red">75%<span class="abs">9 ราย</span></span></td>
+          <td><span class="tag t-critical">วิกฤต</span></td>
+        </tr>
+        <tr>
+          <td><div class="wn">SICU</div><div class="wbar"><div class="wb-cr" style="width:80%"></div><div class="wb-s" style="width:20%"></div></div></td>
+          <td><span class="pct-cell pct-gray">5</span></td>
+          <td><span class="pct-cell pct-red">80%<span class="abs">4 ราย</span></span></td>
+          <td><span class="pct-cell pct-gray">0%</span></td>
+          <td><span class="pct-cell pct-red">60%<span class="abs">3 ราย</span></span></td>
+          <td><span class="pct-cell pct-red">80%<span class="abs">4 ราย</span></span></td>
+          <td><span class="tag t-critical">วิกฤต</span></td>
+        </tr>
+        <tr>
+          <td><div class="wn">PICU</div><div class="wbar"><div class="wb-cr" style="width:100%"></div></div></td>
+          <td><span class="pct-cell pct-gray">3</span></td>
+          <td><span class="pct-cell pct-red">100%<span class="abs">3 ราย</span></span></td>
+          <td><span class="pct-cell pct-gray">0%</span></td>
+          <td><span class="pct-cell pct-red">100%<span class="abs">3 ราย</span></span></td>
+          <td><span class="pct-cell pct-red">100%<span class="abs">3 ราย</span></span></td>
+          <td><span class="tag t-critical">วิกฤต</span></td>
+        </tr>
+        <tr>
+          <td><div class="wn">มหิตลาธิเบศร 10ก</div><div class="wbar"><div class="wb-cr" style="width:100%"></div></div></td>
+          <td><span class="pct-cell pct-gray">2</span></td>
+          <td><span class="pct-cell pct-red">100%<span class="abs">2 ราย</span></span></td>
+          <td><span class="pct-cell pct-gray">0%</span></td>
+          <td><span class="pct-cell pct-gray">0%</span></td>
+          <td><span class="pct-cell pct-gray">0%</span></td>
+          <td><span class="tag t-high">สูง</span></td>
+        </tr>
+        <tr>
+          <td><div class="wn">อาคารสถาบันฯ 8</div><div class="wbar"><div class="wb-cr" style="width:100%"></div></div></td>
+          <td><span class="pct-cell pct-gray">2</span></td>
+          <td><span class="pct-cell pct-red">100%<span class="abs">2 ราย</span></span></td>
+          <td><span class="pct-cell pct-gray">0%</span></td>
+          <td><span class="pct-cell pct-gray">0%</span></td>
+          <td><span class="pct-cell pct-red">100%<span class="abs">2 ราย</span></span></td>
+          <td><span class="tag t-high">สูง</span></td>
+        </tr>
+        <tr>
+          <td><div class="wn">มหิตลาธิเบศร 7ก</div><div class="wbar"><div class="wb-mdr" style="width:100%"></div></div></td>
+          <td><span class="pct-cell pct-gray">2</span></td>
+          <td><span class="pct-cell pct-gray">0%</span></td>
+          <td><span class="pct-cell pct-purple">100%<span class="abs">2 ราย</span></span></td>
+          <td><span class="pct-cell pct-gray">0%</span></td>
+          <td><span class="pct-cell pct-red">100%<span class="abs">2 ราย</span></span></td>
+          <td><span class="tag t-mod">ปานกลาง</span></td>
+        </tr>
+        <tr>
+          <td><div class="wn">มหิตลาธิเบศร 10ข</div><div class="wbar"><div class="wb-mdr" style="width:100%"></div></div></td>
+          <td><span class="pct-cell pct-gray">3</span></td>
+          <td><span class="pct-cell pct-gray">0%</span></td>
+          <td><span class="pct-cell pct-purple">100%<span class="abs">3 ราย</span></span></td>
+          <td><span class="pct-cell pct-gray">0%</span></td>
+          <td><span class="pct-cell pct-red">33%<span class="abs">1 ราย</span></span></td>
+          <td><span class="tag t-mod">ปานกลาง</span></td>
+        </tr>
+        <tr>
+          <td><div class="wn">อาคารสถาบันฯ 6เอ</div><div class="wbar"><div class="wb-mdr" style="width:100%"></div></div></td>
+          <td><span class="pct-cell pct-gray">3</span></td>
+          <td><span class="pct-cell pct-gray">0%</span></td>
+          <td><span class="pct-cell pct-purple">100%<span class="abs">3 ราย</span></span></td>
+          <td><span class="pct-cell pct-gray">0%</span></td>
+          <td><span class="pct-cell pct-gray">0%</span></td>
+          <td><span class="tag t-low">ต่ำ</span></td>
+        </tr>
+        <tr>
+          <td><div class="wn">OPD / ER / อื่นๆ</div><div class="wbar"><div class="wb-cr" style="width:9%"></div><div class="wb-mdr" style="width:55%"></div><div class="wb-s" style="width:36%"></div></div></td>
+          <td><span class="pct-cell pct-gray">11</span></td>
+          <td><span class="pct-cell pct-gray">9%<span class="abs">1 ราย</span></span></td>
+          <td><span class="pct-cell pct-purple">55%<span class="abs">6 ราย</span></span></td>
+          <td><span class="pct-cell pct-gray">0%</span></td>
+          <td><span class="pct-cell pct-gray">27%<span class="abs">3 ราย</span></span></td>
+          <td><span class="tag t-low">ต่ำ</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Source Chart -->
+  <div class="card">
+    <div class="card-title"><span class="dot d-orange"></span>แหล่งติดเชื้อ — %จำแนกตามผล CAZA / CZT</div>
+    <div class="chart-h260"><canvas id="srcChart"></canvas></div>
+    <div style="margin-top:12px;display:flex;gap:16px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:6px;font-size:10px;color:var(--muted);"><div style="width:10px;height:10px;border-radius:2px;background:rgba(244,63,94,.7);flex-shrink:0;"></div>CAZA-R (ทั้งหมดเป็น CR)</div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:10px;color:var(--muted);"><div style="width:10px;height:10px;border-radius:2px;background:rgba(79,168,255,.7);flex-shrink:0;"></div>CAZA-S / CZT-R (CAZA ได้เปรียบ)</div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:10px;color:var(--muted);"><div style="width:10px;height:10px;border-radius:2px;background:rgba(46,196,138,.6);flex-shrink:0;"></div>ไวต่อยาทั้งคู่</div>
+    </div>
+  </div>
+</div>
+
+<!-- EXECUTIVE SUMMARY -->
+<div class="exec">
+  <div class="exec-title">3 ประเด็นหลักสำหรับผู้บริหาร — ประสิทธิภาพยาและการจัดการเชื้อดื้อยา สสดมร. 2569</div>
+  <div class="exec-points">
+    <div class="ep">
+      <div class="ep-n">01</div>
+      <div class="ep-badge"><span class="chip chip-red">ICU Hotspot</span></div>
+      <div class="ep-hl">เชื้อดื้อ Carbapenem 48.9% — กระจุกตัวใน ICU ทั้ง 3 หอ คิดเป็น 73% ของ CR ทั้งโรงพยาบาล</div>
+      <div class="ep-body">
+        CR isolates 22 ราย (48.9%) โดย <strong>16/22 ราย (73%) อยู่ใน PCICU, SICU และ PICU</strong> เท่านั้น PCICU สูงสุดที่ <em>75% CR rate</em> PICU ที่ <em>100%</em> ผล RESIST label และ CR phenotype สอดคล้อง <em>100%</em> ยืนยันความน่าเชื่อถือของข้อมูล ข้อเสนอ: เริ่ม active surveillance culture และ enhanced contact precautions ใน ICU ทั้ง 3 หอ เป็นลำดับแรก
+      </div>
+    </div>
+    <div class="ep">
+      <div class="ep-n">02</div>
+      <div class="ep-badge"><span class="chip chip-gold">ประสิทธิภาพยา</span></div>
+      <div class="ep-hl">CAZA ดื้อ 33% vs CZT ดื้อ 53% — CZT ไม่มีข้อได้เปรียบเหนือ CAZA แม้แต่กรณีเดียวใน dataset นี้</div>
+      <div class="ep-body">
+        <strong>20% ของ isolates ทั้งหมด</strong> (9 ราย) เป็น CAZA-S แต่ CZT-R ในขณะที่ <em>0%</em> เป็น CZT-S แต่ CAZA-R CAZA จึงครอบคลุมกว้างกว่าอย่างชัดเจน สำหรับ CRPA: ทั้งสองยาล้มเหลวพร้อมกัน 75% ไม่ควรใช้เป็น monotherapy ข้อเสนอ: <b>กำหนด CAZA เป็น preferred BL/BLI agent</b> และกำหนดให้ CZT ต้องผ่าน susceptibility confirmation ก่อนทุกครั้ง
+      </div>
+    </div>
+    <div class="ep">
+      <div class="ep-n">03</div>
+      <div class="ep-badge"><span class="chip chip-gray">AMS / VAP</span></div>
+      <div class="ep-hl">54% ของ CAZA-R มาจาก Trachea — สัญญาณเตือน CRPA-driven VAP ในผู้ป่วย ventilated ICU</div>
+      <div class="ep-body">
+        ใน 15 CAZA-R isolates มา respiratory tract <strong>8 ราย (54%)</strong> ทั้งหมดเป็น CRPA PXDR ใน ICU Blood/CVC เพิ่มอีก 2 ราย เป็น CLABSI ทั้ง CAZA และ CZT เป็นยา restricted ราคาสูง Local antibiogram นี้ช่วยหยุด empirical escalation ที่ไม่จำเป็นได้ทันที <b>AMS ที่แนะนำ</b>: ทบทวน VAP bundle, พิจารณา inhaled aminoglycoside และบังคับ AMS consult ก่อนสั่ง CAZA/CZT ทุกครั้ง
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  <div class="footer-note">
+    แหล่งข้อมูล: ห้องปฏิบัติการจุลชีววิทยา สถาบันสุขภาพเด็กแห่งชาติมหาราชินี &nbsp;|&nbsp; n=45 isolates &nbsp;|&nbsp; มกราคม–กุมภาพันธ์ 2569<br>
+    CR = ดื้อต่อ carbapenem ≥1 ตัว (IPM/MEM/ETP/DOR) &nbsp;|&nbsp; MDR ตาม RESIST label จากห้อง lab &nbsp;|&nbsp; Concordance RESIST label vs phenotype = 100%
+  </div>
+  <div class="footer-note" style="text-align:right;">
+    CAZA = Ceftazidime-avibactam &nbsp;|&nbsp; CZT = Ceftolozane-tazobactam<br>
+    CRPA = Carbapenem-resistant P. aeruginosa &nbsp;|&nbsp; PXDR = Pandrug-resistant &nbsp;|&nbsp; BL/BLI = Beta-lactam/Beta-lactamase inhibitor
+  </div>
+</div>
+
+<script>
+Chart.defaults.color='#5e6f8a';
+Chart.defaults.borderColor='rgba(255,255,255,0.05)';
+Chart.defaults.font.family="'Sarabun',sans-serif";
+Chart.defaults.font.size=11;
+
+const CR_C='rgba(244,63,94,0.75)',MDR_C='rgba(181,123,238,0.65)',
+      SAFE_C='rgba(46,196,138,0.6)',CAZA_C='rgba(79,168,255,0.75)',
+      CZT_C='rgba(255,133,51,0.75)',NEU_C='rgba(71,85,105,0.5)';
+
+// Chart A: organism stacked (counts — for distribution overview %)
+new Chart(document.getElementById('orgChart').getContext('2d'),{
+  type:'bar',
+  data:{
+    labels:['P. aeruginosa','E. coli (ESBL)','E. coli','Kleb.(ESBL)','Enterobacter','Kleb. pn.','Morganella'],
+    datasets:[
+      {label:'CR',data:[15,0,4,0,1,2,0],backgroundColor:CR_C,borderColor:'#f43f5e',borderWidth:1,borderRadius:3},
+      {label:'MDR (non-CR)',data:[0,8,1,3,3,0,0],backgroundColor:MDR_C,borderColor:'#b57bee',borderWidth:1,borderRadius:3},
+      {label:'ไม่ระบุกลุ่ม',data:[1,4,0,2,0,0,1],backgroundColor:NEU_C,borderColor:'#475569',borderWidth:1,borderRadius:3},
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{boxWidth:9,padding:10,font:{size:9}}}},
+    scales:{
+      x:{stacked:true,ticks:{font:{size:9},maxRotation:25},grid:{display:false}},
+      y:{stacked:true,ticks:{font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}}
+    }}
+});
+
+// Chart B: %S — the key comparison
+new Chart(document.getElementById('suscChart').getContext('2d'),{
+  type:'bar',
+  data:{
+    labels:['P. aeruginosa\n(n=16)','E. coli ESBL\n(n=12)','E. coli\n(n=5)','Kleb. ESBL\n(n=5)','Enterobacter\n(n=4)','Kleb. pn.\n(n=2)'],
+    datasets:[
+      {label:'CAZA %ไว',data:[25,100,40,100,100,100],backgroundColor:CAZA_C,borderColor:'#4fa8ff',borderWidth:1,borderRadius:3},
+      {label:'CZT %ไว', data:[25,75,0,0,25,0],       backgroundColor:CZT_C, borderColor:'#ff8533',borderWidth:1,borderRadius:3},
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{
+      legend:{position:'bottom',labels:{boxWidth:9,padding:10,font:{size:9}}},
+      tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y}%`}}
+    },
+    scales:{
+      x:{ticks:{font:{size:9},maxRotation:15},grid:{display:false}},
+      y:{min:0,max:100,ticks:{font:{size:10},callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.04)'}}
+    }}
+});
+
+// Chart C: source — stacked % (100% stacked)
+new Chart(document.getElementById('srcChart').getContext('2d'),{
+  type:'bar',
+  data:{
+    labels:['Trachea/Drain\n(n=13)','ปัสสาวะ-สาย\n(n=9)','ปัสสาวะ-MSU\n(n=8)','เลือด/CVC\n(n=2)','Jejunostomy\n(n=2)','หนอง/อื่นๆ\n(n=11)'],
+    datasets:[
+      {label:'CAZA-R %',        data:[54,0,0,100,0,55],backgroundColor:CR_C,  borderColor:'#f43f5e',borderWidth:1,borderRadius:3},
+      {label:'CAZA-S/CZT-R %',  data:[0,44,25,0,100,9], backgroundColor:CAZA_C,borderColor:'#4fa8ff',borderWidth:1,borderRadius:3},
+      {label:'ไวต่อยาทั้งคู่ %', data:[46,56,75,0,0,36],  backgroundColor:SAFE_C,borderColor:'#2ec48a',borderWidth:1,borderRadius:3},
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{
+      legend:{display:false},
+      tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y}%`}}
+    },
+    scales:{
+      x:{stacked:true,ticks:{font:{size:9},maxRotation:10},grid:{display:false}},
+      y:{stacked:true,max:100,ticks:{font:{size:10},callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.04)'}}
+    }}
+});
+</script>
+</body>
+</html>
